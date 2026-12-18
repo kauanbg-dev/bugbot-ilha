@@ -10,7 +10,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
+import android.text.InputType;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.ArrayList;
@@ -51,7 +53,26 @@ public class MainActivity extends Activity {
         }));
         l.addView(btn("3. Permitir ler notificações do banco", v ->
             startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))));
-        l.addView(btn("4. Ligar a ilha", v -> {
+        final EditText key = new EditText(this);
+        key.setHint("Chave da ilha do BG Finance (bgi_...)");
+        key.setHintTextColor(0xFF6B7690);
+        key.setTextColor(Color.WHITE);
+        key.setSingleLine(true);
+        key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        key.setText(BgFinance.key(this));
+        l.addView(key);
+        final EditText url = new EditText(this);
+        url.setHint("Endereço do BG Finance");
+        url.setHintTextColor(0xFF6B7690);
+        url.setTextColor(Color.WHITE);
+        url.setSingleLine(true);
+        url.setText(BgFinance.url(this));
+        l.addView(url);
+        l.addView(btn("4. Salvar chave do BG Finance", v -> {
+            BgFinance.save(this, key.getText().toString(), url.getText().toString());
+            status.setText(BgFinance.connected(this) ? "Chave salva. Ligue a ilha de novo para atualizar." : "Chave removida: a ilha usa só os lançamentos locais.");
+        }));
+        l.addView(btn("5. Ligar a ilha", v -> {
             if (!Settings.canDrawOverlays(this)) { status.setText("Faltou a permissão do passo 1."); return; }
             Intent i = new Intent(this, IslandService.class);
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);

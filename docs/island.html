@@ -93,7 +93,7 @@ function fit(){A.setSize(isl.classList.contains('open')?320:110,isl.offsetHeight
 let lastToggle=0;
 function setOpen(o){
  lastToggle=Date.now();isl.classList.toggle('open',o);$('#panel').classList.remove('form');draft=null;pendingDel=null;
- if(o){loadPending();setPage(pend.length?1:0);express(pend.length?'surprised':'happy',1500);renderFin();$('#rows').innerHTML='<div class="row"><span class="ic">⏳</span><span>Carregando...</span></div>';fit();A.refresh()}else{express('normal');fit()}}
+ if(o){loadPending();setPage(pend.length?1:0);express(pend.length?'surprised':'happy',1500);renderFin();if(bgOn()){try{A.bgSync()}catch(e){}}$('#rows').innerHTML='<div class="row"><span class="ic">⏳</span><span>Carregando...</span></div>';fit();A.refresh()}else{express('normal');fit()}}
 function toggleIsland(){setOpen(!isl.classList.contains('open'))}
 function collapse(){if(window.Android&&A.collapse)A.collapse();else setOpen(false)}
 
@@ -103,6 +103,20 @@ let fin=[];try{fin=JSON.parse(localStorage.getItem('bg_fin')||'[]')}catch(e){}
 const saveFin=()=>{try{localStorage.setItem('bg_fin',JSON.stringify(fin))}catch(e){}};
 const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 let draft=null,pendingDel=null,pend=[],page=0;
+/* ---- BG Finance (a chave e a rede ficam no app; aqui só mostramos) ---- */
+const bgOn=()=>{try{return !!(window.Android&&A.bgConnected&&A.bgConnected())}catch(e){return false}};
+let bg=null,bgErr='';try{bg=JSON.parse(localStorage.getItem('bg_sum')||'null')}catch(e){}
+const saveBg=()=>{try{localStorage.setItem('bg_sum',JSON.stringify(bg))}catch(e){}};
+const BGCAT={Mercado:'Alimentação'};
+function onBgSummary(r){if(r&&r.error){bgErr=r.error}else if(r){bg=r;bgErr='';saveBg()}
+ if(isl.classList.contains('open'))renderFin()}
+function addEntry(t,v,cat,n){
+ if(bgOn()){const id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const desc=(n||cat).slice(0,80);
+  try{A.bgAdd(JSON.stringify({description:desc,amount:v/100,type:t==='in'?'income':'expense',category:BGCAT[cat]||cat,client_id:id}))}catch(e){}
+  if(bg){bg.balance+=(t==='in'?1:-1)*v/100;bg.month[t==='in'?'income':'expense']+=v/100;
+   bg.recent.unshift({description:desc,amount:v/100,type:t==='in'?'income':'expense',category:BGCAT[cat]||cat,date:new Date().toISOString(),local:1});bg.recent=bg.recent.slice(0,5);saveBg()}}
+ else{fin.push({id:Date.now().toString(36),t,v,cat,n:n||'',ts:Date.now()});saveFin()}}
 const catOf=(t,d)=>{d=(d||'').toLowerCase();
  if(t==='in')return /sal[aá]rio|folha|pagamento/.test(d)?'Salário':'Extra';
  if(/mercado|super|atacad|padaria|a[cç]ougue|hortifruti/.test(d))return 'Mercado';
@@ -120,12 +134,21 @@ function renderPend(){$('#pend').innerHTML=pend.map(p=>`<div class="pd"><div cla
  <div class="fb"><button class="ok" data-act="padd:${p.id}">Adicionar</button><button data-act="pedit:${p.id}">Editar</button><button data-act="pdel:${p.id}">✕</button></div></div>`).join('')}
 function renderFin(){
  renderPend();const n=new Date(),mk=n.getFullYear()*12+n.getMonth();let bal=0,mi=0,mo=0;
- fin.forEach(e=>{bal+=(e.t==='in'?1:-1)*e.v;const d=new Date(e.ts);if(d.getFullYear()*12+d.getMonth()===mk){if(e.t==='in')mi+=e.v;else mo+=e.v}});
- const last=fin.slice(-3).reverse();
+ const remote=bgOn();let last,tag='';
+ if(remote){
+  const q=(()=>{try{return A.bgQueued()}catch(e){return 0}})();
+  if(bg){bal=Math.round(bg.balance*100);mi=Math.round(bg.month.income*100);mo=Math.round(bg.month.expense*100)}
+  last=(bg?bg.recent:[]).slice(0,3).map(r=>({cat:r.category||'Outros',n:r.description,t:r.type==='income'?'in':'out',v:Math.round(r.amount*100),ts:r.date,rid:1}));
+  tag=bgErr==='auth'?'<div class="sub"><span style="color:#ff8a8a">Chave do BG Finance inválida</span></div>'
+   :bgErr==='net'||q?`<div class="sub"><span>${bg?'sem conexão':'conectando…'}${q?' · '+q+' na fila':''}</span></div>`
+   :bg?'':'<div class="sub"><span>conectando…</span></div>'}
+ else{
+  fin.forEach(e=>{bal+=(e.t==='in'?1:-1)*e.v;const d=new Date(e.ts);if(d.getFullYear()*12+d.getMonth()===mk){if(e.t==='in')mi+=e.v;else mo+=e.v}});
+  last=fin.slice(-3).reverse()}
  $('#fin').innerHTML=`<div class="bal"><small>Saldo</small><b class="${bal<0?'neg':''}">${brl(bal)}</b></div>
- <div class="sub"><span>▲ ${brl(mi)}</span><span>▼ ${brl(mo)}</span><span>neste mês</span></div>
+ <div class="sub"><span>▲ ${brl(mi)}</span><span>▼ ${brl(mo)}</span><span>neste mês</span></div>${tag}
  <div class="fb"><button data-act="new:in">+ Receita</button><button data-act="new:out">− Despesa</button></div>`+
- last.map(e=>`<div class="le"><span>${e.cat}${e.n?' · '+e.n:''}<small>${new Date(e.ts).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}</small></span><span class="${e.t}">${e.t==='in'?'+':'−'} ${brl(e.v)}</span><a data-act="del:${e.id}" class="${pendingDel===e.id?'sure':''}">${pendingDel===e.id?'Apagar?':'✕'}</a></div>`).join('');
+ last.map(e=>`<div class="le"><span>${e.cat}${e.n?' · '+e.n:''}<small>${new Date(e.ts).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}</small></span><span class="${e.t}">${e.t==='in'?'+':'−'} ${brl(e.v)}</span>${e.rid?'':`<a data-act="del:${e.id}" class="${pendingDel===e.id?'sure':''}">${pendingDel===e.id?'Apagar?':'✕'}</a>`}</div>`).join('');
  fit()}
 function renderForm(){
  $('#form').innerHTML=`<div class="ft">${draft.t==='in'?'Nova receita':'Nova despesa'}</div><div class="amt ${draft.t}">${brl(draft.v)}</div>
@@ -138,12 +161,12 @@ function doAct(a){const [k,v]=[a.slice(0,a.indexOf(':')>0?a.indexOf(':'):a.lengt
  else if(k==='key'){draft.v=v==='⌫'?Math.floor(draft.v/10):v==='00'?draft.v*100:draft.v*10+(+v);if(draft.v>99999999999)draft.v=Math.floor(draft.v/10);renderForm()}
  else if(k==='page'){setPage(+v)}
  else if(k==='padd'||k==='pedit'){const p=pend.find(x=>x.id===v);if(!p)return;
-  if(k==='padd'){fin.push({id:Date.now().toString(36),t:p.t,v:p.v,cat:catOf(p.t,p.d),n:p.d||'',ts:Date.now()});saveFin();resolve(v);express(p.t==='in'?'happy':'wink',1600);renderFin()}
+  if(k==='padd'){addEntry(p.t,p.v,catOf(p.t,p.d),p.d||'');resolve(v);express(p.t==='in'?'happy':'wink',1600);renderFin()}
   else{draft={t:p.t,v:p.v,cat:catOf(p.t,p.d),n:p.d||'',pid:v};$('#panel').classList.add('form');renderForm()}}
  else if(k==='pdel'){resolve(v);renderFin()}
  else if(k==='cancel'){draft=null;$('#panel').classList.remove('form');renderFin()}
  else if(k==='save'){if(!draft.v){express('surprised',900);return}
-  fin.push({id:Date.now().toString(36),t:draft.t,v:draft.v,cat:draft.cat,n:draft.n||'',ts:Date.now()});saveFin();
+  addEntry(draft.t,draft.v,draft.cat,draft.n||'');
   if(draft.pid)resolve(draft.pid);
   express(draft.t==='in'?'happy':'wink',1600);draft=null;$('#panel').classList.remove('form');renderFin()}
  else if(k==='del'){if(pendingDel===v){fin=fin.filter(e=>e.id!==v);saveFin();pendingDel=null}else pendingDel=v;renderFin()}}

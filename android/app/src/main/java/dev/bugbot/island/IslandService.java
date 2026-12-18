@@ -62,11 +62,16 @@ public class IslandService extends Service {
         instance = this;
         density = getResources().getDisplayMetrics().density;
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel("island", "Ilha", NotificationManager.IMPORTANCE_MIN));
-        Notification n = new Notification.Builder(this, "island")
-                .setSmallIcon(R.drawable.ic_eyes).setContentTitle("Bugbot Ilha ligada").setContentText("Toque na ilha ou use o botão abaixo")
-                .addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_eyes), "Abrir/fechar painel", act("TOGGLE")).build())
-                .addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_eyes), "Desligar", act("OFF")).build())
+        nm.deleteNotificationChannel("island");
+        NotificationChannel ch = new NotificationChannel("island_quiet", "Ilha (silencioso)", NotificationManager.IMPORTANCE_MIN);
+        ch.setShowBadge(false);
+        ch.setSound(null, null);
+        ch.enableVibration(false);
+        ch.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+        nm.createNotificationChannel(ch);
+        Notification n = new Notification.Builder(this, "island_quiet")
+                .setSmallIcon(R.drawable.ic_eyes).setContentTitle("Bugbot Ilha")
+                .setOngoing(true).setShowWhen(false).setVisibility(Notification.VISIBILITY_SECRET)
                 .build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         else startForeground(1, n);
@@ -188,6 +193,18 @@ public class IslandService extends Service {
         }
         @JavascriptInterface public String getPending() { return Pending.list(IslandService.this).toString(); }
         @JavascriptInterface public void resolvePending(String id) { Pending.remove(IslandService.this, id); }
+        @JavascriptInterface public boolean bgConnected() { return BgFinance.connected(IslandService.this); }
+        @JavascriptInterface public int bgQueued() { return BgFinance.queued(IslandService.this); }
+        @JavascriptInterface public void bgSync() {
+            new Thread(() -> {
+                final String json = BgFinance.sync(IslandService.this);
+                ui.post(() -> web.evaluateJavascript("onBgSummary(" + json + ")", null));
+            }).start();
+        }
+        @JavascriptInterface public void bgAdd(String json) {
+            try { BgFinance.enqueue(IslandService.this, new org.json.JSONObject(json)); } catch (Exception e) { return; }
+            bgSync();
+        }
         @JavascriptInterface public void collapse() { ui.post(() -> { if (open) flip(); }); }
         @JavascriptInterface public void close() { ui.post(IslandService.this::stopSelf); }
         @JavascriptInterface public void refresh() {
