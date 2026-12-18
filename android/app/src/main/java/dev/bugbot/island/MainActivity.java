@@ -49,7 +49,9 @@ public class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 31) ps.add(Manifest.permission.BLUETOOTH_CONNECT);
             requestPermissions(ps.toArray(new String[0]), 1);
         }));
-        l.addView(btn("3. Ligar a ilha", v -> {
+        l.addView(btn("3. Permitir ler notificações do banco", v ->
+            startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))));
+        l.addView(btn("4. Ligar a ilha", v -> {
             if (!Settings.canDrawOverlays(this)) { status.setText("Faltou a permissão do passo 1."); return; }
             Intent i = new Intent(this, IslandService.class);
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
@@ -74,6 +76,10 @@ public class MainActivity extends Activity {
         super.onResume();
         boolean ov = Settings.canDrawOverlays(this);
         boolean loc = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-        status.setText((ov ? "✓" : "✗") + " Exibir sobre outros apps\n" + (loc ? "✓" : "✗") + " Localização (para o clima)");
+        String en = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+        boolean nl = en != null && en.contains(getPackageName());
+        status.setText((ov ? "✓" : "✗") + " Exibir sobre outros apps\n" + (loc ? "✓" : "✗") + " Localização (para o clima)\n"
+                + (nl ? "✓" : "✗") + " Ler notificações do banco\n"
+                + (nl ? "" : "\nSe o passo 3 estiver bloqueado: Info do app > ⋮ > Permitir configurações restritas."));
     }
 }

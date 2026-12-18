@@ -14,6 +14,14 @@ svg{display:block;margin:0 auto;width:110px;height:34px;filter:drop-shadow(0 0 4
 .row small{display:block;color:#8a97b5;font-size:11px}
 .g{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
 .g b{color:#7cf0c9;font-variant-numeric:tabular-nums}
+#isl{position:relative}
+#pb{position:absolute;right:9px;top:9px;min-width:16px;height:16px;border-radius:8px;background:#ffd166;color:#241800;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 4px}
+#tabs{display:flex;gap:6px;padding:2px 0 8px}#tabs a{flex:1;text-align:center;padding:7px 0;border-radius:14px;background:#0e1422;color:#8a97b5;font-size:12px}
+#tabs a.on{background:#1d2942;color:#e8ecf8;font-weight:600}#tabs i{display:none;font-style:normal;background:#ffd166;color:#241800;border-radius:8px;font-size:10px;padding:0 5px;margin-left:5px}
+#main.p1 #p0{display:none}#main:not(.p1) #p1{display:none}#panel.form #tabs{display:none}#panel{touch-action:pan-y}
+.pd{background:#0e1422;border:1px solid #2a3350;border-radius:14px;padding:9px 12px;margin-bottom:8px}
+.pd .pt{color:#ffd166;font-size:11px;font-weight:600}.pd b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.pd b.in{color:#7cf0c9}.pd b.out{color:#ff8fa3}.pd small{color:#8a97b5;font-size:11px}
+.pd .fb button{padding:8px 2px;font-size:12px}.pd .fb button.ok{background:#7cf0c9;color:#04130e}
 #form{display:none}#panel.form #main{display:none}#panel.form #form{display:block}
 .bal{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0 2px}.bal small{color:#8a97b5;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
 .bal b{font-size:26px;font-variant-numeric:tabular-nums}.neg{color:#ff6b6b}
@@ -31,7 +39,7 @@ svg{display:block;margin:0 auto;width:110px;height:34px;filter:drop-shadow(0 0 4
 .fx{opacity:0}.fx.on{opacity:1}
 </style></head>
 <body>
-<div id="isl">
+<div id="isl"><div id="pb"></div>
 <svg viewBox="0 0 110 34" id="svg">
  <mask id="m0" maskUnits="userSpaceOnUse" x="-90" y="-110" width="180" height="220"><rect x="-90" y="-110" width="180" height="220" fill="#fff"/><rect class="lid" x="-60" y="-120" width="120" height="80" fill="#000"/><ellipse class="cheek" rx="46" ry="30" fill="#000"/></mask>
  <g id="e0"><g mask="url(#m0)"><g class="shape"><rect x="-28" y="-36" width="56" height="72" rx="26" fill="#7cf0c9"/><path class="heart" d="M0 -8 C-34 -44 -56 4 0 40 C56 4 34 -44 0 -8z" fill="#ff6b8a" opacity="0"/></g></g></g>
@@ -39,10 +47,13 @@ svg{display:block;margin:0 auto;width:110px;height:34px;filter:drop-shadow(0 0 4
  <g id="e1"><g mask="url(#m1)"><g class="shape"><rect x="-28" y="-36" width="56" height="72" rx="26" fill="#7cf0c9"/><path class="heart" d="M0 -8 C-34 -44 -56 4 0 40 C56 4 34 -44 0 -8z" fill="#ff6b8a" opacity="0"/></g></g></g>
 </svg>
 <div id="panel">
+ <div id="tabs"><a data-act="page:0" class="on">Ilha</a><a data-act="page:1">BG Finance<i id="bdg"></i></a></div>
  <div id="main">
-  <div id="fin"></div>
-  <div id="rows"><div class="row"><span class="ic">⏳</span><span>Carregando...</span></div></div>
-  <a id="off">Desligar ilha</a>
+  <div id="p0">
+   <div id="rows"><div class="row"><span class="ic">⏳</span><span>Carregando...</span></div></div>
+   <a id="off">Desligar ilha</a>
+  </div>
+  <div id="p1"><div id="pend"></div><div id="fin"></div></div>
  </div>
  <div id="form"></div>
 </div>
@@ -81,7 +92,7 @@ function fit(){A.setSize(isl.classList.contains('open')?320:110,isl.offsetHeight
 /* o Android abre/fecha a janela e chama setOpen; no navegador de teste o clique faz o mesmo */
 function setOpen(o){
  isl.classList.toggle('open',o);$('#panel').classList.remove('form');draft=null;pendingDel=null;
- if(o){express('happy',1500);renderFin();$('#rows').innerHTML='<div class="row"><span class="ic">⏳</span><span>Carregando...</span></div>';fit();A.refresh()}else{express('normal');fit()}}
+ if(o){loadPending();setPage(pend.length?1:0);express(pend.length?'surprised':'happy',1500);renderFin();$('#rows').innerHTML='<div class="row"><span class="ic">⏳</span><span>Carregando...</span></div>';fit();A.refresh()}else{express('normal');fit()}}
 function toggleIsland(){setOpen(!isl.classList.contains('open'))}
 function collapse(){if(window.Android&&A.collapse)A.collapse();else setOpen(false)}
 
@@ -90,15 +101,30 @@ const CATS={out:['Mercado','Transporte','Lazer','Contas','Saúde','Outros'],in:[
 let fin=[];try{fin=JSON.parse(localStorage.getItem('bg_fin')||'[]')}catch(e){}
 const saveFin=()=>{try{localStorage.setItem('bg_fin',JSON.stringify(fin))}catch(e){}};
 const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-let draft=null,pendingDel=null;
+let draft=null,pendingDel=null,pend=[],page=0;
+const catOf=(t,d)=>{d=(d||'').toLowerCase();
+ if(t==='in')return /sal[aá]rio|folha|pagamento/.test(d)?'Salário':'Extra';
+ if(/mercado|super|atacad|padaria|a[cç]ougue|hortifruti/.test(d))return 'Mercado';
+ if(/uber|99|posto|combust|estacion|metr[oô]|[oô]nibus|bilhete/.test(d))return 'Transporte';
+ if(/ifood|restaur|lanch|cinema|netflix|spotify|bar |pizza|burger/.test(d))return 'Lazer';
+ if(/farm|drog|hospital|cl[ií]nica|dent/.test(d))return 'Saúde';
+ if(/luz|energia|[aá]gua|internet|aluguel|condom|vivo|claro|tim /.test(d))return 'Contas';
+ return 'Outros'};
+function setPage(n){page=n;$('#main').classList.toggle('p1',n===1);document.querySelectorAll('#tabs a').forEach((a,i)=>a.classList.toggle('on',i===n));fit()}
+function loadPending(){try{pend=JSON.parse(window.Android&&A.getPending?A.getPending():'[]')}catch(e){pend=[]}
+ const c=pend.length;$('#bdg').style.display=c?'inline-block':'none';$('#bdg').textContent=c;$('#pb').style.display=c?'flex':'none';$('#pb').textContent=c}
+function onPending(){loadPending();express('surprised',2500);if(isl.classList.contains('open')){renderFin();setPage(1)}}
+const resolve=id=>{try{A.resolvePending&&A.resolvePending(id)}catch(e){}pend=pend.filter(p=>p.id!==id);loadPending()};
+function renderPend(){$('#pend').innerHTML=pend.map(p=>`<div class="pd"><div class="pt">💳 ${p.label} · ${p.t==='in'?'recebimento':'compra'}</div><b class="${p.t}">${brl(p.v)}</b><small>${p.d||''}</small>
+ <div class="fb"><button class="ok" data-act="padd:${p.id}">Adicionar</button><button data-act="pedit:${p.id}">Editar</button><button data-act="pdel:${p.id}">✕</button></div></div>`).join('')}
 function renderFin(){
- const n=new Date(),mk=n.getFullYear()*12+n.getMonth();let bal=0,mi=0,mo=0;
+ renderPend();const n=new Date(),mk=n.getFullYear()*12+n.getMonth();let bal=0,mi=0,mo=0;
  fin.forEach(e=>{bal+=(e.t==='in'?1:-1)*e.v;const d=new Date(e.ts);if(d.getFullYear()*12+d.getMonth()===mk){if(e.t==='in')mi+=e.v;else mo+=e.v}});
  const last=fin.slice(-3).reverse();
  $('#fin').innerHTML=`<div class="bal"><small>Saldo</small><b class="${bal<0?'neg':''}">${brl(bal)}</b></div>
  <div class="sub"><span>▲ ${brl(mi)}</span><span>▼ ${brl(mo)}</span><span>neste mês</span></div>
  <div class="fb"><button data-act="new:in">+ Receita</button><button data-act="new:out">− Despesa</button></div>`+
- last.map(e=>`<div class="le"><span>${e.cat}<small>${new Date(e.ts).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}</small></span><span class="${e.t}">${e.t==='in'?'+':'−'} ${brl(e.v)}</span><a data-act="del:${e.id}" class="${pendingDel===e.id?'sure':''}">${pendingDel===e.id?'Apagar?':'✕'}</a></div>`).join('');
+ last.map(e=>`<div class="le"><span>${e.cat}${e.n?' · '+e.n:''}<small>${new Date(e.ts).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}</small></span><span class="${e.t}">${e.t==='in'?'+':'−'} ${brl(e.v)}</span><a data-act="del:${e.id}" class="${pendingDel===e.id?'sure':''}">${pendingDel===e.id?'Apagar?':'✕'}</a></div>`).join('');
  fit()}
 function renderForm(){
  $('#form').innerHTML=`<div class="ft">${draft.t==='in'?'Nova receita':'Nova despesa'}</div><div class="amt ${draft.t}">${brl(draft.v)}</div>
@@ -109,12 +135,23 @@ function doAct(a){const [k,v]=[a.slice(0,a.indexOf(':')>0?a.indexOf(':'):a.lengt
  if(k==='new'){draft={t:v,v:0,cat:CATS[v][0]};$('#panel').classList.add('form');renderForm()}
  else if(k==='cat'){draft.cat=v;renderForm()}
  else if(k==='key'){draft.v=v==='⌫'?Math.floor(draft.v/10):v==='00'?draft.v*100:draft.v*10+(+v);if(draft.v>99999999999)draft.v=Math.floor(draft.v/10);renderForm()}
+ else if(k==='page'){setPage(+v)}
+ else if(k==='padd'||k==='pedit'){const p=pend.find(x=>x.id===v);if(!p)return;
+  if(k==='padd'){fin.push({id:Date.now().toString(36),t:p.t,v:p.v,cat:catOf(p.t,p.d),n:p.d||'',ts:Date.now()});saveFin();resolve(v);express(p.t==='in'?'happy':'wink',1600);renderFin()}
+  else{draft={t:p.t,v:p.v,cat:catOf(p.t,p.d),n:p.d||'',pid:v};$('#panel').classList.add('form');renderForm()}}
+ else if(k==='pdel'){resolve(v);renderFin()}
  else if(k==='cancel'){draft=null;$('#panel').classList.remove('form');renderFin()}
  else if(k==='save'){if(!draft.v){express('surprised',900);return}
-  fin.push({id:Date.now().toString(36),t:draft.t,v:draft.v,cat:draft.cat,ts:Date.now()});saveFin();
+  fin.push({id:Date.now().toString(36),t:draft.t,v:draft.v,cat:draft.cat,n:draft.n||'',ts:Date.now()});saveFin();
+  if(draft.pid)resolve(draft.pid);
   express(draft.t==='in'?'happy':'wink',1600);draft=null;$('#panel').classList.remove('form');renderFin()}
  else if(k==='del'){if(pendingDel===v){fin=fin.filter(e=>e.id!==v);saveFin();pendingDel=null}else pendingDel=v;renderFin()}}
 
+/* deslizar para o lado troca de página (Ilha <-> BG Finance) */
+let swx=null;const pnl=$('#panel');
+pnl.addEventListener('touchstart',e=>{swx=e.touches[0].clientX},{passive:true});
+pnl.addEventListener('touchend',e=>{if(swx==null)return;const dx=e.changedTouches[0].clientX-swx;swx=null;
+ if(Math.abs(dx)>50&&!pnl.classList.contains('form'))setPage(dx<0?1:0)},{passive:true});
 /* toques: chegam como clique da página e/ou pelo Android (tapAt); o mesmo toque não conta duas vezes */
 let lastTap={t:0,src:'',x:-99,y:-99};
 function act(el,src,x,y){
@@ -128,6 +165,7 @@ function act(el,src,x,y){
  const a=el.closest&&el.closest('[data-act]');if(a)doAct(a.dataset.act)}
 function tapAt(x,y){act(document.elementFromPoint(x,y),'native',x,y)}
 document.addEventListener('click',e=>act(e.target,'click',e.clientX,e.clientY));
+loadPending();
 const WC={0:'céu limpo',1:'quase limpo',2:'parcialmente nublado',3:'nublado',45:'neblina',48:'neblina',51:'garoa',53:'garoa',55:'garoa',61:'chuva fraca',63:'chuva',65:'chuva forte',71:'neve',80:'pancadas',81:'pancadas',82:'pancadas fortes',95:'tempestade',96:'tempestade',99:'tempestade'};
 const row=(ic,main,sub)=>`<div class="row"><span class="ic">${ic}</span><span>${main}${sub?`<small>${sub}</small>`:''}</span></div>`;
 function onInfo(d){let h='';

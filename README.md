@@ -30,3 +30,17 @@ cd android
 echo "sdk.dir=/caminho/do/android-sdk" > local.properties
 gradle assembleDebug
 ```
+
+## BG Finance dentro da ilha
+
+Com a ilha aberta, deslize para o lado (ou toque nas abas) para alternar entre **Ilha** (bateria, clima, alarme, jogos) e **BG Finance** (saldo, receitas e despesas).
+Os lançamentos ficam no celular (localStorage da página).
+
+### Sugestões a partir de notificações do banco
+
+O app lê notificações de apps de banco, carteiras e SMS, procura um valor em reais e uma palavra de compra ou recebimento e cria uma **sugestão**.
+A ilha fechada mostra uma bolinha com a quantidade; ao abrir, você escolhe **Adicionar**, **Editar** ou ignorar.
+
+- Tudo roda no celular. Só valor, descrição curta e banco são guardados, nunca o texto inteiro da notificação.
+- Ative em Configurações > Notificações > Acesso às notificações (no Android 13+ pode ser preciso, antes, em Info do app > ⋮ > *Permitir configurações restritas*).
+- O reconhecimento de texto está em `android/app/src/main/java/dev/bugbot/island/BankParser.java`.

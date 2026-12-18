@@ -47,6 +47,7 @@ public class IslandService extends Service {
     // Visual da ilha vem da internet (GitHub Pages); se falhar, usa a cópia embutida no APK.
     static final String REMOTE_URL = "https://kauanbg-dev.github.io/bugbot-ilha/island.html";
     static final String LOCAL_URL = "file:///android_asset/island.html";
+    static volatile IslandService instance;
     WindowManager wm;
     FrameLayout root;
     WebView web;
@@ -58,6 +59,7 @@ public class IslandService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
+        instance = this;
         density = getResources().getDisplayMetrics().density;
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel("island", "Ilha", NotificationManager.IMPORTANCE_MIN));
@@ -102,7 +104,7 @@ public class IslandService extends Service {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN: sx = e.getRawX(); sy = e.getRawY(); ox = lp.x; oy = lp.y; drag = false; break;
                     case MotionEvent.ACTION_MOVE:
-                        if (!drag && Math.hypot(e.getRawX() - sx, e.getRawY() - sy) > slop * 2) drag = true;
+                        if (!open) { if (!drag && Math.hypot(e.getRawX() - sx, e.getRawY() - sy) > slop * 2) drag = true; }
                         return drag;
                 }
                 return false;
@@ -153,6 +155,7 @@ public class IslandService extends Service {
     }
 
     @Override public void onDestroy() {
+        instance = null;
         if (root != null) { wm.removeView(root); web.destroy(); }
         super.onDestroy();
     }
@@ -167,6 +170,10 @@ public class IslandService extends Service {
         else web.evaluateJavascript("tapAt(" + x + "," + y + ")", null);
     }
 
+    void pendingChanged() {
+        if (web != null) web.evaluateJavascript("onPending()", null);
+    }
+
     void flip() {
         open = !open;
         lp.width = (int) ((open ? 320 : 110) * density);
@@ -179,6 +186,8 @@ public class IslandService extends Service {
         @JavascriptInterface public void setSize(final int w, final int h) {
             ui.post(() -> { lp.width = (int) (w * density); lp.height = (int) (h * density); wm.updateViewLayout(root, lp); });
         }
+        @JavascriptInterface public String getPending() { return Pending.list(IslandService.this).toString(); }
+        @JavascriptInterface public void resolvePending(String id) { Pending.remove(IslandService.this, id); }
         @JavascriptInterface public void collapse() { ui.post(() -> { if (open) flip(); }); }
         @JavascriptInterface public void close() { ui.post(IslandService.this::stopSelf); }
         @JavascriptInterface public void refresh() {
