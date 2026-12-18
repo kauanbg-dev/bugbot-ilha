@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+*{margin:0;box-sizing:border-box}
+html,body{background:transparent;overflow:hidden;font:13px system-ui,sans-serif;color:#e8ecf8;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#isl{width:140px;background:#000;border-radius:0 0 22px 22px;overflow:hidden;margin:0 auto}
+#isl.open{width:320px;border-radius:0 0 30px 30px}
+svg{display:block;margin:0 auto;width:140px;height:34px;filter:drop-shadow(0 0 4px #7cf0c955)}
+#panel{display:none;padding:6px 18px 14px}
+#isl.open #panel{display:block}
+.row{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid #131a28;line-height:1.3}
+.row .ic{width:22px;text-align:center;font-size:16px}
+.row small{display:block;color:#8a97b5;font-size:11px}
+.g{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.g b{color:#7cf0c9;font-variant-numeric:tabular-nums}
+#off{display:block;text-align:center;color:#8a97b5;font-size:11px;padding-top:8px;border-top:1px solid #131a28}
+.fx{opacity:0}.fx.on{opacity:1}
+</style></head>
+<body>
+<div id="isl">
+<svg viewBox="0 0 140 34" id="svg">
+ <mask id="m0" maskUnits="userSpaceOnUse" x="-90" y="-110" width="180" height="220"><rect x="-90" y="-110" width="180" height="220" fill="#fff"/><rect class="lid" x="-60" y="-120" width="120" height="80" fill="#000"/><ellipse class="cheek" rx="46" ry="30" fill="#000"/></mask>
+ <g id="e0"><g mask="url(#m0)"><g class="shape"><rect x="-28" y="-36" width="56" height="72" rx="26" fill="#7cf0c9"/><path class="heart" d="M0 -8 C-34 -44 -56 4 0 40 C56 4 34 -44 0 -8z" fill="#ff6b8a" opacity="0"/></g></g></g>
+ <mask id="m1" maskUnits="userSpaceOnUse" x="-90" y="-110" width="180" height="220"><rect x="-90" y="-110" width="180" height="220" fill="#fff"/><rect class="lid" x="-60" y="-120" width="120" height="80" fill="#000"/><ellipse class="cheek" rx="46" ry="30" fill="#000"/></mask>
+ <g id="e1"><g mask="url(#m1)"><g class="shape"><rect x="-28" y="-36" width="56" height="72" rx="26" fill="#7cf0c9"/><path class="heart" d="M0 -8 C-34 -44 -56 4 0 40 C56 4 34 -44 0 -8z" fill="#ff6b8a" opacity="0"/></g></g></g>
+</svg>
+<div id="panel">
+ <div id="rows"><div class="row"><span class="ic">⏳</span><span>Carregando...</span></div></div>
+ <a id="off">Desligar ilha</a>
+</div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const A=window.Android||{setSize(){},refresh(){setTimeout(()=>onInfo(window.MOCK||{}),200)},close(){}};
+/* ---- olhos (ficam um de cada lado da câmera) ---- */
+const S=.25,OFF=26,CX=70,CY=17;
+const base={a:0,d:0,c:0,sy:1,sc:1,h:0};
+const EX={normal:()=>[base,base],happy:()=>[{...base,c:1},{...base,c:1}],sad:()=>[{...base,a:-20,d:22,sy:.95},{...base,a:20,d:22,sy:.95}],
+ surprised:()=>[{...base,sc:1.2},{...base,sc:1.2}],angry:()=>[{...base,a:24,d:24},{...base,a:-24,d:24}],love:()=>[{...base,h:1,sc:1.05},{...base,h:1,sc:1.05}],
+ wink:()=>[{...base,c:1},{...base,sy:.08}],sleep:()=>[{...base,sy:.07},{...base,sy:.07}]};
+let cur='normal',tgt=EX.normal(),now=[{...base},{...base}],look={x:0,y:0,tx:0,ty:0},blinkV=0,lastMove=Date.now();
+const eyes=[$('#e0'),$('#e1')],masks=[$('#m0'),$('#m1')];
+function express(n,ms){cur=n;tgt=EX[n]();clearTimeout(express.t);if(ms)express.t=setTimeout(()=>express('normal'),ms)}
+function frame(){look.x+=(look.tx-look.x)*.2;look.y+=(look.ty-look.y)*.2;blinkV=Math.max(0,blinkV-.18);
+ eyes.forEach((g,i)=>{const n=now[i],t=tgt[i];for(const k in t)n[k]+=(t[k]-n[k])*.22;
+  const sy=Math.max(.06,n.sy*(1-.93*(blinkV>0?Math.sin(Math.PI*(1-blinkV)):0)));
+  g.setAttribute('transform',`translate(${CX+(i?OFF:-OFF)+look.x*4} ${CY+look.y*2.5}) scale(${S})`);
+  const sh=g.querySelector('.shape');sh.setAttribute('transform',`scale(${n.sc} ${n.sc*sy})`);
+  sh.querySelector('rect').style.opacity=1-n.h;sh.querySelector('.heart').style.opacity=n.h;
+  masks[i].querySelector('.lid').setAttribute('transform',`rotate(${n.a} 0 -40) translate(0 ${n.d})`);
+  masks[i].querySelector('.cheek').setAttribute('cy',70-36*n.c)});
+ requestAnimationFrame(frame)}frame();
+addEventListener('pointermove',e=>{look.tx=Math.max(-1,Math.min(1,(e.clientX-innerWidth/2)/(innerWidth/2)));look.ty=Math.max(-1,Math.min(1,(e.clientY-17)/30));lastMove=Date.now();if(cur==='sleep')express('surprised',1000)});
+addEventListener('pointerup',()=>setTimeout(()=>{look.tx=0;look.ty=0},600));
+setInterval(()=>{if(cur!=='sleep'&&cur!=='love'&&Math.random()<.5)blinkV=1},2200);
+setInterval(()=>{const idle=Date.now()-lastMove;
+ if(idle>25000&&cur!=='sleep'){express('sleep');return}if(cur==='sleep')return;
+ if(idle>4000){look.tx=(Math.random()*2-1)*.9;look.ty=(Math.random()*2-1)*.5;
+  if(Math.random()<.3&&cur==='normal')express(['happy','wink','surprised'][Math.floor(Math.random()*3)],1500)}},2500);
+/* ---- ilha: toque abre/fecha ---- */
+const isl=$('#isl');
+function fit(){A.setSize(isl.classList.contains('open')?320:140,isl.offsetHeight)}
+function toggleIsland(x,y){
+ if(x>=0){const el=document.elementFromPoint(x,y);if(el&&el.id==='off'){A.close();return}}
+ const open=isl.classList.toggle('open');
+ if(open){express('happy',1500);$('#rows').innerHTML='<div class="row"><span class="ic">⏳</span><span>Carregando...</span></div>';fit();A.refresh()}else{express('normal');fit()}}
+/* no celular o toque vem do Android (toggleIsland); no navegador de teste usa o clique */
+isl.addEventListener('click',e=>{if(!window.Android)toggleIsland(e.clientX,e.clientY)});
+const WC={0:'céu limpo',1:'quase limpo',2:'parcialmente nublado',3:'nublado',45:'neblina',48:'neblina',51:'garoa',53:'garoa',55:'garoa',61:'chuva fraca',63:'chuva',65:'chuva forte',71:'neve',80:'pancadas',81:'pancadas',82:'pancadas fortes',95:'tempestade',96:'tempestade',99:'tempestade'};
+const row=(ic,main,sub)=>`<div class="row"><span class="ic">${ic}</span><span>${main}${sub?`<small>${sub}</small>`:''}</span></div>`;
+function onInfo(d){let h='';
+ if(d.battery)h+=row(d.battery.charging?'⚡':'🔋','Celular '+d.battery.pct+'%',d.battery.charging?'carregando':'');
+ (d.bt||[]).forEach(b=>h+=row('🎧',b.name,b.pct>=0?'bateria '+b.pct+'%':'conectado (sem info de bateria)'));
+ h+=d.weather?row('🌤️',d.weather.temp+'°C, '+(WC[d.weather.code]||'tempo variável')):row('🌤️','Clima',d.weatherNote||'indisponível');
+ h+=row('⏰',d.alarm?'Próximo alarme: '+d.alarm:'Nenhum alarme');
+ const g=d.games||[];
+ h+=row('⚽',g.length?'Jogos ao vivo':'Nenhum jogo ao vivo agora',g.length?g.map(x=>`<div class="g"><span>${x.homeName} ${x.homeScore} x ${x.awayScore} ${x.awayName}</span><b>${x.clock}</b></div>`).join(''):'');
+ $('#rows').innerHTML=h;fit()}
+window.MOCK={battery:{pct:82,charging:true},bt:[{name:'Galaxy Buds2',pct:64},{name:'Relógio',pct:-1}],weather:{temp:27,code:2},alarm:'seg 06:30',games:[{homeName:'Flamengo',homeScore:'1',awayScore:'0',awayName:'Palmeiras',clock:"34'"},{homeName:'Real Madrid',homeScore:'2',awayScore:'2',awayName:'Man City',clock:"78'"}]};
+</script></body></html>
