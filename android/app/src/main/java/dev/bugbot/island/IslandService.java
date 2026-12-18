@@ -125,6 +125,7 @@ public class IslandService extends Service {
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new android.webkit.WebViewClient() {
             boolean fellBack;
+            @Override public void onPageFinished(WebView v, String url) { toast(url.startsWith("file:") ? "Ilha: página embutida" : "Ilha: página da internet"); }
             @Override public void onReceivedError(WebView v, android.webkit.WebResourceRequest r, android.webkit.WebResourceError e) {
                 if (r.isForMainFrame() && !fellBack) { fellBack = true; v.loadUrl(LOCAL_URL); }
             }
@@ -132,6 +133,12 @@ public class IslandService extends Service {
                 if (r.isForMainFrame() && !fellBack) { fellBack = true; v.loadUrl(LOCAL_URL); }
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, android.webkit.WebResourceRequest r) { return true; } // não navega para outros sites
+        });
+        web.setWebChromeClient(new android.webkit.WebChromeClient() {
+            @Override public boolean onConsoleMessage(android.webkit.ConsoleMessage m) {
+                if (m.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) toast("Erro JS: " + m.message());
+                return true;
+            }
         });
         web.loadUrl(REMOTE_URL);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
@@ -157,8 +164,26 @@ public class IslandService extends Service {
         super.onDestroy();
     }
 
+    boolean open;
+
+    void toast(String m) { android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_SHORT).show(); }
+
     void toggle(float x, float y) {
-        if (web != null) web.evaluateJavascript("toggleIsland(" + x + "," + y + ")", null);
+        toast("Toque recebido");
+        if (web == null) return;
+        if (open && x >= 0) {
+            // toque no "Desligar ilha"?
+            web.evaluateJavascript("(function(){var e=document.elementFromPoint(" + x + "," + y + ");return !!(e&&e.id==='off')})()",
+                    v -> { if ("true".equals(v)) stopSelf(); else flip(); });
+        } else flip();
+    }
+
+    void flip() {
+        open = !open;
+        lp.width = (int) ((open ? 320 : 110) * density);
+        lp.height = (int) ((open ? 440 : 34) * density);
+        wm.updateViewLayout(root, lp);
+        web.evaluateJavascript("setOpen(" + open + ")", null);
     }
 
     class Bridge {

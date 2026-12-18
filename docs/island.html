@@ -61,12 +61,12 @@ setInterval(()=>{const idle=Date.now()-lastMove;
 /* ---- ilha: toque abre/fecha ---- */
 const isl=$('#isl');
 function fit(){A.setSize(isl.classList.contains('open')?320:110,isl.offsetHeight)}
-function toggleIsland(x,y){
- if(x>=0){const el=document.elementFromPoint(x,y);if(el&&el.id==='off'){A.close();return}}
- const open=isl.classList.toggle('open');
- if(open){express('happy',1500);$('#rows').innerHTML='<div class="row"><span class="ic">⏳</span><span>Carregando...</span></div>';fit();A.refresh()}else{express('normal');fit()}}
-/* no celular o toque vem do Android (toggleIsland); no navegador de teste usa o clique */
-isl.addEventListener('click',e=>{if(!window.Android)toggleIsland(e.clientX,e.clientY)});
+/* o Android abre/fecha a janela e chama setOpen; no navegador de teste o clique faz o mesmo */
+function setOpen(o){
+ isl.classList.toggle('open',o);
+ if(o){express('happy',1500);$('#rows').innerHTML='<div class="row"><span class="ic">⏳</span><span>Carregando...</span></div>';fit();A.refresh()}else{express('normal');fit()}}
+function toggleIsland(){setOpen(!isl.classList.contains('open'))}
+isl.addEventListener('click',e=>{if(!window.Android)toggleIsland()});
 const WC={0:'céu limpo',1:'quase limpo',2:'parcialmente nublado',3:'nublado',45:'neblina',48:'neblina',51:'garoa',53:'garoa',55:'garoa',61:'chuva fraca',63:'chuva',65:'chuva forte',71:'neve',80:'pancadas',81:'pancadas',82:'pancadas fortes',95:'tempestade',96:'tempestade',99:'tempestade'};
 const row=(ic,main,sub)=>`<div class="row"><span class="ic">${ic}</span><span>${main}${sub?`<small>${sub}</small>`:''}</span></div>`;
 function onInfo(d){let h='';
