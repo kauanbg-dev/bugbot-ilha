@@ -90,8 +90,9 @@ setInterval(()=>{const idle=Date.now()-lastMove;
 const isl=$('#isl');
 function fit(){A.setSize(isl.classList.contains('open')?320:110,isl.offsetHeight)}
 /* o Android abre/fecha a janela e chama setOpen; no navegador de teste o clique faz o mesmo */
+let lastToggle=0;
 function setOpen(o){
- isl.classList.toggle('open',o);$('#panel').classList.remove('form');draft=null;pendingDel=null;
+ lastToggle=Date.now();isl.classList.toggle('open',o);$('#panel').classList.remove('form');draft=null;pendingDel=null;
  if(o){loadPending();setPage(pend.length?1:0);express(pend.length?'surprised':'happy',1500);renderFin();$('#rows').innerHTML='<div class="row"><span class="ic">⏳</span><span>Carregando...</span></div>';fit();A.refresh()}else{express('normal');fit()}}
 function toggleIsland(){setOpen(!isl.classList.contains('open'))}
 function collapse(){if(window.Android&&A.collapse)A.collapse();else setOpen(false)}
@@ -156,6 +157,7 @@ pnl.addEventListener('touchend',e=>{if(swx==null)return;const dx=e.changedTouche
 let lastTap={t:0,src:'',x:-99,y:-99};
 function act(el,src,x,y){
  const n=Date.now();
+ if(n-lastToggle<600)return; // o clique do toque que acabou de abrir/fechar a ilha não conta de novo
  if(n-lastTap.t<400&&lastTap.src!==src&&Math.abs(lastTap.x-x)<16&&Math.abs(lastTap.y-y)<16)return;
  lastTap={t:n,src,x,y};
  if(!isl.classList.contains('open')){if(!window.Android)setOpen(true);return}
