@@ -55,10 +55,6 @@ public class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
             status.setText("Ilha ligada! Ela aparece no topo da tela. Toque nela para abrir.");
         }));
-        l.addView(btn("Testar: abrir/fechar painel", v -> {
-            Intent i = new Intent(this, IslandService.class).setAction("TOGGLE");
-            if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
-        }));
         l.addView(btn("Desligar a ilha", v -> {
             stopService(new Intent(this, IslandService.class));
             status.setText("Ilha desligada.");
