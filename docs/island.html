@@ -18,7 +18,7 @@ svg{display:block;margin:0 auto;width:110px;height:34px;filter:drop-shadow(0 0 4
 #pb{position:absolute;right:9px;top:9px;min-width:16px;height:16px;border-radius:8px;background:#ffd166;color:#241800;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 4px}
 #tabs{display:flex;gap:6px;padding:2px 0 8px}#tabs a{flex:1;text-align:center;padding:7px 0;border-radius:14px;background:#0e1422;color:#8a97b5;font-size:12px}
 #tabs a.on{background:#1d2942;color:#e8ecf8;font-weight:600}#tabs i{display:none;font-style:normal;background:#ffd166;color:#241800;border-radius:8px;font-size:10px;padding:0 5px;margin-left:5px}
-#main.p1 #p0{display:none}#main:not(.p1) #p1{display:none}#panel.form #tabs{display:none}#panel{touch-action:pan-y}
+#main>div{display:none}#main[data-p="0"] #p0,#main[data-p="1"] #p1,#main[data-p="2"] #p2{display:block}#tabs a.gear{flex:0 0 40px}#panel.form #tabs{display:none}#panel{touch-action:pan-y}
 .pd{background:#0e1422;border:1px solid #2a3350;border-radius:14px;padding:9px 12px;margin-bottom:8px}
 .pd .pt{color:#ffd166;font-size:11px;font-weight:600}.pd b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.pd b.in{color:#7cf0c9}.pd b.out{color:#ff8fa3}.pd small{color:#8a97b5;font-size:11px}
 .pd .fb button{padding:8px 2px;font-size:12px}.pd .fb button.ok{background:#7cf0c9;color:#04130e}
@@ -37,6 +37,10 @@ svg{display:block;margin:0 auto;width:110px;height:34px;filter:drop-shadow(0 0 4
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pad a{text-align:center;padding:11px 0;border-radius:12px;background:#141c2e;font-size:18px}.pad a:active{background:#1d2942}
 #off{display:block;text-align:center;color:#8a97b5;font-size:11px;padding-top:8px;border-top:1px solid #131a28}
 .fx{opacity:0}.fx.on{opacity:1}
+.st{color:#8a97b5;font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:6px 0 6px}
+#p2 .chips{justify-content:flex-start;margin-bottom:6px}#p2 .chips a{font-size:11px;padding:6px 10px}
+#p2 .chips a.off{background:#0b101b;color:#5c6782}#p2 .hint{color:#8a97b5;font-size:11px;padding:0 0 6px}
+.g.mine span{color:#ffd166;font-weight:600}
 </style></head>
 <body>
 <div id="isl"><div id="pb"></div>
@@ -47,13 +51,14 @@ svg{display:block;margin:0 auto;width:110px;height:34px;filter:drop-shadow(0 0 4
  <g id="e1"><g mask="url(#m1)"><g class="shape"><rect x="-28" y="-36" width="56" height="72" rx="26" fill="#7cf0c9"/><path class="heart" d="M0 -8 C-34 -44 -56 4 0 40 C56 4 34 -44 0 -8z" fill="#ff6b8a" opacity="0"/></g></g></g>
 </svg>
 <div id="panel">
- <div id="tabs"><a data-act="page:0" class="on">Ilha</a><a data-act="page:1">BG Finance<i id="bdg"></i></a></div>
- <div id="main">
+ <div id="tabs"><a data-act="page:0" class="on">Ilha</a><a data-act="page:1">BG Finance<i id="bdg"></i></a><a data-act="page:2" class="gear" aria-label="Ajustes">⚙️</a></div>
+ <div id="main" data-p="0">
   <div id="p0">
    <div id="rows"><div class="row"><span class="ic">⏳</span><span>Carregando...</span></div></div>
    <a id="off">Desligar ilha</a>
   </div>
   <div id="p1"><div id="pend"></div><div id="fin"></div></div>
+  <div id="p2"></div>
  </div>
  <div id="form"></div>
 </div>
@@ -125,7 +130,7 @@ const catOf=(t,d)=>{d=(d||'').toLowerCase();
  if(/farm|drog|hospital|cl[ií]nica|dent/.test(d))return 'Saúde';
  if(/luz|energia|[aá]gua|internet|aluguel|condom|vivo|claro|tim /.test(d))return 'Contas';
  return 'Outros'};
-function setPage(n){page=n;$('#main').classList.toggle('p1',n===1);document.querySelectorAll('#tabs a').forEach((a,i)=>a.classList.toggle('on',i===n));fit()}
+function setPage(n){page=n;$('#main').dataset.p=n;document.querySelectorAll('#tabs a').forEach((a,i)=>a.classList.toggle('on',i===n));if(n===2)renderCfg();fit()}
 function loadPending(){try{pend=JSON.parse(window.Android&&A.getPending?A.getPending():'[]')}catch(e){pend=[]}
  const c=pend.length;$('#bdg').style.display=c?'inline-block':'none';$('#bdg').textContent=c;$('#pb').style.display=c?'flex':'none';$('#pb').textContent=c}
 function onPending(){loadPending();express('surprised',2500);if(isl.classList.contains('open')){renderFin();setPage(1)}}
@@ -160,6 +165,9 @@ function doAct(a){const [k,v]=[a.slice(0,a.indexOf(':')>0?a.indexOf(':'):a.lengt
  else if(k==='cat'){draft.cat=v;renderForm()}
  else if(k==='key'){draft.v=v==='⌫'?Math.floor(draft.v/10):v==='00'?draft.v*100:draft.v*10+(+v);if(draft.v>99999999999)draft.v=Math.floor(draft.v/10);renderForm()}
  else if(k==='page'){setPage(+v)}
+ else if(k==='tog'){cfg.show[v]=!cfg.show[v];saveCfg();renderCfg();if(lastInfo)onInfo(lastInfo)}
+ else if(k==='team'){cfg.team=v;if(!v)cfg.games='all';saveCfg();renderCfg();if(lastInfo)onInfo(lastInfo);express(v?'love':'normal',1400)}
+ else if(k==='gmode'){if(v==='mine'&&!cfg.team){express('surprised',900);return}cfg.games=v;saveCfg();renderCfg();if(lastInfo)onInfo(lastInfo)}
  else if(k==='padd'||k==='pedit'){const p=pend.find(x=>x.id===v);if(!p)return;
   if(k==='padd'){addEntry(p.t,p.v,catOf(p.t,p.d),p.d||'');resolve(v);express(p.t==='in'?'happy':'wink',1600);renderFin()}
   else{draft={t:p.t,v:p.v,cat:catOf(p.t,p.d),n:p.d||'',pid:v};$('#panel').classList.add('form');renderForm()}}
@@ -175,7 +183,7 @@ function doAct(a){const [k,v]=[a.slice(0,a.indexOf(':')>0?a.indexOf(':'):a.lengt
 let swx=null;const pnl=$('#panel');
 pnl.addEventListener('touchstart',e=>{swx=e.touches[0].clientX},{passive:true});
 pnl.addEventListener('touchend',e=>{if(swx==null)return;const dx=e.changedTouches[0].clientX-swx;swx=null;
- if(Math.abs(dx)>50&&!pnl.classList.contains('form'))setPage(dx<0?1:0)},{passive:true});
+ if(Math.abs(dx)>50&&!pnl.classList.contains('form'))setPage(dx<0?Math.min(page+1,2):Math.max(page-1,0))},{passive:true});
 /* toques: chegam como clique da página e/ou pelo Android (tapAt); o mesmo toque não conta duas vezes */
 let lastTap={t:0,src:'',x:-99,y:-99};
 function act(el,src,x,y){
@@ -193,13 +201,38 @@ document.addEventListener('click',e=>act(e.target,'click',e.clientX,e.clientY));
 loadPending();
 const WC={0:'céu limpo',1:'quase limpo',2:'parcialmente nublado',3:'nublado',45:'neblina',48:'neblina',51:'garoa',53:'garoa',55:'garoa',61:'chuva fraca',63:'chuva',65:'chuva forte',71:'neve',80:'pancadas',81:'pancadas',82:'pancadas fortes',95:'tempestade',96:'tempestade',99:'tempestade'};
 const row=(ic,main,sub)=>`<div class="row"><span class="ic">${ic}</span><span>${main}${sub?`<small>${sub}</small>`:''}</span></div>`;
-function onInfo(d){let h='';
- if(d.battery)h+=row(d.battery.charging?'⚡':'🔋','Celular '+d.battery.pct+'%',d.battery.charging?'carregando':'');
- (d.bt||[]).forEach(b=>h+=row('🎧',b.name,b.pct>=0?'bateria '+b.pct+'%':'conectado (sem info de bateria)'));
- h+=d.weather?row('🌤️',d.weather.temp+'°C, '+(WC[d.weather.code]||'tempo variável')):row('🌤️','Clima',d.weatherNote||'indisponível');
- h+=row('⏰',d.alarm?'Próximo alarme: '+d.alarm:'Nenhum alarme');
- const g=d.games||[];
- h+=row('⚽',g.length?'Jogos ao vivo':'Nenhum jogo ao vivo agora',g.length?g.map(x=>`<div class="g"><span>${x.homeName} ${x.homeScore} x ${x.awayScore} ${x.awayName}</span><b>${x.clock}</b></div>`).join(''):'');
- $('#rows').innerHTML=h;fit()}
+/* ---- ajustes da ilha: o que aparece e o time que você acompanha (guardados no celular) ---- */
+const SHOW=[['battery','🔋 Bateria'],['bt','🎧 Fones'],['weather','🌤️ Clima'],['alarm','⏰ Alarme'],['games','⚽ Jogos']];
+/* [nome que aparece, nomes que a ESPN pode usar] */
+const TEAMS=[['Flamengo'],['Palmeiras'],['Corinthians'],['São Paulo'],['Santos'],['Vasco','vasco da gama'],['Fluminense'],['Botafogo'],
+ ['Grêmio'],['Internacional'],['Atlético-MG','atletico mineiro','atletico mg','atl mineiro'],['Cruzeiro'],['Bahia'],['Fortaleza'],['Vitória'],
+ ['Sport','sport recife'],['Ceará'],['Juventude'],['Mirassol'],['Bragantino','red bull bragantino','rb bragantino'],['Athletico-PR','athletico paranaense'],['Coritiba']];
+const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+let cfg={show:{battery:1,bt:1,weather:1,alarm:1,games:1},team:'',games:'all'};
+try{const c=JSON.parse(localStorage.getItem('isl_cfg')||'null');if(c)cfg={...cfg,...c,show:{...cfg.show,...(c.show||{})}}}catch(e){}
+const saveCfg=()=>{try{localStorage.setItem('isl_cfg',JSON.stringify(cfg))}catch(e){}};
+function isMine(name){if(!cfg.team)return false;const t=TEAMS.find(x=>x[0]===cfg.team)||[cfg.team];const n=norm(name);
+ return t.map(norm).some(a=>n===a||n.startsWith(a+' ')||n.startsWith(a+'-'))}
+function renderCfg(){
+ const chip=(act,label,on)=>`<a data-act="${act}" class="${on?'on':''}">${label}</a>`;
+ $('#p2').innerHTML=`<div class="st">Mostrar na ilha</div>
+ <div class="chips">${SHOW.map(([k,l])=>`<a data-act="tog:${k}" class="${cfg.show[k]?'on':'off'}">${l}</a>`).join('')}</div>
+ <div class="st">Meu time</div>
+ <div class="chips">${chip('team:','Nenhum',!cfg.team)}${TEAMS.map(t=>chip('team:'+t[0],t[0],cfg.team===t[0])).join('')}</div>
+ <div class="st">Jogos</div>
+ <div class="chips">${chip('gmode:all','Todos ao vivo',cfg.games!=='mine')}${chip('gmode:mine','Só do meu time',cfg.games==='mine')}</div>
+ ${cfg.team?'':'<div class="hint">Escolha um time para ver só os jogos dele.</div>'}`;fit()}
+let lastInfo=null;
+const gameLine=(x,mine)=>`<div class="g${mine?' mine':''}"><span>${x.homeName} ${x.homeScore} x ${x.awayScore} ${x.awayName}</span><b>${x.clock}</b></div>`;
+function onInfo(d){lastInfo=d;const on=cfg.show;let h='';
+ if(on.battery&&d.battery)h+=row(d.battery.charging?'⚡':'🔋','Celular '+d.battery.pct+'%',d.battery.charging?'carregando':'');
+ if(on.bt)(d.bt||[]).forEach(b=>h+=row('🎧',b.name,b.pct>=0?'bateria '+b.pct+'%':'conectado (sem info de bateria)'));
+ if(on.weather)h+=d.weather?row('🌤️',d.weather.temp+'°C, '+(WC[d.weather.code]||'tempo variável')):row('🌤️','Clima',d.weatherNote||'indisponível');
+ if(on.alarm)h+=row('⏰',d.alarm?'Próximo alarme: '+d.alarm:'Nenhum alarme');
+ if(on.games){const g=d.games||[];const mine=g.filter(x=>isMine(x.homeName)||isMine(x.awayName));
+  if(cfg.team)h+=row('⚽',mine.length?cfg.team+' ao vivo':cfg.team,mine.length?mine.map(x=>gameLine(x,1)).join(''):'não está jogando agora');
+  if(cfg.games!=='mine'){const rest=g.filter(x=>!mine.includes(x));
+   if(rest.length||!cfg.team)h+=row('⚽',rest.length?(cfg.team?'Outros jogos ao vivo':'Jogos ao vivo'):'Nenhum jogo ao vivo agora',rest.map(x=>gameLine(x,0)).join(''))}}
+ $('#rows').innerHTML=h||'<div class="row"><span class="ic">⚙️</span><span>Nada ligado<small>Toque em ⚙️ para escolher o que aparece</small></span></div>';fit()}
 window.MOCK={battery:{pct:82,charging:true},bt:[{name:'Galaxy Buds2',pct:64},{name:'Relógio',pct:-1}],weather:{temp:27,code:2},alarm:'seg 06:30',games:[{homeName:'Flamengo',homeScore:'1',awayScore:'0',awayName:'Palmeiras',clock:"34'"},{homeName:'Real Madrid',homeScore:'2',awayScore:'2',awayName:'Man City',clock:"78'"}]};
 </script></body></html>
