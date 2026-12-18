@@ -136,13 +136,17 @@ public class IslandService extends Service {
         web.loadUrl(REMOTE_URL);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
 
-        lp = new WindowManager.LayoutParams((int) (140 * density), (int) (34 * density),
+        lp = new WindowManager.LayoutParams((int) (110 * density), (int) (34 * density),
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        lp.y = 0; // colado no topo, em volta da câmera frontal
+        // A barra de status fica por cima dos overlays e recebe os toques dessa faixa;
+        // por isso a ilha fica logo abaixo dela, onde o toque chega.
+        int sbId = getResources().getIdentifier("status_bar_height", "dimen", "android");
+        int sb = sbId > 0 ? getResources().getDimensionPixelSize(sbId) : (int) (28 * density);
+        lp.y = sb + (int) (2 * density);
         if (Build.VERSION.SDK_INT >= 30) lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         else if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         wm.addView(root, lp);

@@ -4,9 +4,9 @@
 <style>
 *{margin:0;box-sizing:border-box}
 html,body{background:transparent;overflow:hidden;font:13px system-ui,sans-serif;color:#e8ecf8;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-#isl{width:140px;background:#000;border-radius:0 0 22px 22px;overflow:hidden;margin:0 auto}
-#isl.open{width:320px;border-radius:0 0 30px 30px}
-svg{display:block;margin:0 auto;width:140px;height:34px;filter:drop-shadow(0 0 4px #7cf0c955)}
+#isl{width:110px;background:#000;border-radius:22px;overflow:hidden;margin:0 auto}
+#isl.open{width:320px;border-radius:30px}
+svg{display:block;margin:0 auto;width:110px;height:34px;filter:drop-shadow(0 0 4px #7cf0c955)}
 #panel{display:none;padding:6px 18px 14px}
 #isl.open #panel{display:block}
 .row{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid #131a28;line-height:1.3}
@@ -19,7 +19,7 @@ svg{display:block;margin:0 auto;width:140px;height:34px;filter:drop-shadow(0 0 4
 </style></head>
 <body>
 <div id="isl">
-<svg viewBox="0 0 140 34" id="svg">
+<svg viewBox="0 0 110 34" id="svg">
  <mask id="m0" maskUnits="userSpaceOnUse" x="-90" y="-110" width="180" height="220"><rect x="-90" y="-110" width="180" height="220" fill="#fff"/><rect class="lid" x="-60" y="-120" width="120" height="80" fill="#000"/><ellipse class="cheek" rx="46" ry="30" fill="#000"/></mask>
  <g id="e0"><g mask="url(#m0)"><g class="shape"><rect x="-28" y="-36" width="56" height="72" rx="26" fill="#7cf0c9"/><path class="heart" d="M0 -8 C-34 -44 -56 4 0 40 C56 4 34 -44 0 -8z" fill="#ff6b8a" opacity="0"/></g></g></g>
  <mask id="m1" maskUnits="userSpaceOnUse" x="-90" y="-110" width="180" height="220"><rect x="-90" y="-110" width="180" height="220" fill="#fff"/><rect class="lid" x="-60" y="-120" width="120" height="80" fill="#000"/><ellipse class="cheek" rx="46" ry="30" fill="#000"/></mask>
@@ -34,7 +34,7 @@ svg{display:block;margin:0 auto;width:140px;height:34px;filter:drop-shadow(0 0 4
 const $=s=>document.querySelector(s);
 const A=window.Android||{setSize(){},refresh(){setTimeout(()=>onInfo(window.MOCK||{}),200)},close(){}};
 /* ---- olhos (ficam um de cada lado da câmera) ---- */
-const S=.25,OFF=26,CX=70,CY=17;
+const S=.25,OFF=18,CX=55,CY=17;
 const base={a:0,d:0,c:0,sy:1,sc:1,h:0};
 const EX={normal:()=>[base,base],happy:()=>[{...base,c:1},{...base,c:1}],sad:()=>[{...base,a:-20,d:22,sy:.95},{...base,a:20,d:22,sy:.95}],
  surprised:()=>[{...base,sc:1.2},{...base,sc:1.2}],angry:()=>[{...base,a:24,d:24},{...base,a:-24,d:24}],love:()=>[{...base,h:1,sc:1.05},{...base,h:1,sc:1.05}],
@@ -60,7 +60,7 @@ setInterval(()=>{const idle=Date.now()-lastMove;
   if(Math.random()<.3&&cur==='normal')express(['happy','wink','surprised'][Math.floor(Math.random()*3)],1500)}},2500);
 /* ---- ilha: toque abre/fecha ---- */
 const isl=$('#isl');
-function fit(){A.setSize(isl.classList.contains('open')?320:140,isl.offsetHeight)}
+function fit(){A.setSize(isl.classList.contains('open')?320:110,isl.offsetHeight)}
 function toggleIsland(x,y){
  if(x>=0){const el=document.elementFromPoint(x,y);if(el&&el.id==='off'){A.close();return}}
  const open=isl.classList.toggle('open');
