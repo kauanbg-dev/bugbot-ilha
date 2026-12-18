@@ -159,13 +159,12 @@ public class IslandService extends Service {
 
     boolean open;
 
+    // Toque na ilha: fechada -> abre; aberta -> a página decide o que o toque faz (teclado, botões, fechar).
+    // x < 0 vem do botão da notificação: alterna direto.
     void toggle(float x, float y) {
         if (web == null) return;
-        if (open && x >= 0) {
-            // toque no "Desligar ilha"?
-            web.evaluateJavascript("(function(){var e=document.elementFromPoint(" + x + "," + y + ");return !!(e&&e.id==='off')})()",
-                    v -> { if ("true".equals(v)) stopSelf(); else flip(); });
-        } else flip();
+        if (!open || x < 0) flip();
+        else web.evaluateJavascript("tapAt(" + x + "," + y + ")", null);
     }
 
     void flip() {
@@ -180,6 +179,7 @@ public class IslandService extends Service {
         @JavascriptInterface public void setSize(final int w, final int h) {
             ui.post(() -> { lp.width = (int) (w * density); lp.height = (int) (h * density); wm.updateViewLayout(root, lp); });
         }
+        @JavascriptInterface public void collapse() { ui.post(() -> { if (open) flip(); }); }
         @JavascriptInterface public void close() { ui.post(IslandService.this::stopSelf); }
         @JavascriptInterface public void refresh() {
             new Thread(() -> {
